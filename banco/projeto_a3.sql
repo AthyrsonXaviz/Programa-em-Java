@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Tempo de geração: 25/11/2026 às 22:05
+-- Tempo de geração: 29/11/2026 às 14:07
 -- Versão do servidor: 10.11.19-MariaDB
 -- Versão do PHP: 8.3.37
 
@@ -30,8 +30,16 @@ SET time_zone = "+00:00";
 CREATE TABLE `cadastro_candidato` (
   `ID_candidato` int(10) NOT NULL,
   `Nome` text NOT NULL,
-  `Foto_identificacao` varchar(255) NOT NULL
+  `Foto_identificacao` varchar(255) NOT NULL,
+  `Numero` int(4) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Despejando dados para a tabela `cadastro_candidato`
+--
+
+INSERT INTO `cadastro_candidato` (`ID_candidato`, `Nome`, `Foto_identificacao`, `Numero`) VALUES
+(1, 'teste', 'uploads/candidato_123.png', 123);
 
 --
 -- Índices para tabelas despejadas
@@ -41,7 +49,18 @@ CREATE TABLE `cadastro_candidato` (
 -- Índices de tabela `cadastro_candidato`
 --
 ALTER TABLE `cadastro_candidato`
-  ADD PRIMARY KEY (`ID_candidato`);
+  ADD PRIMARY KEY (`ID_candidato`),
+  ADD UNIQUE KEY `uk_numero` (`Numero`);
+
+--
+-- AUTO_INCREMENT para tabelas despejadas
+--
+
+--
+-- AUTO_INCREMENT de tabela `cadastro_candidato`
+--
+ALTER TABLE `cadastro_candidato`
+  MODIFY `ID_candidato` int(10) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
