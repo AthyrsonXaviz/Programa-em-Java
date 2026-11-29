@@ -1,0 +1,8 @@
+comando para entrar na pasta src:
+cd "C:\Users\Athyrson Xavier\Documents\gustavo guanabara\programasJava\projetoa3\conexao java\src"
+
+comando para compilar os arquivos:
+javac -cp ".;..\lib\mysql-connector-j-26.10.0.jar" Servidor.java Conexao.java
+
+comando para entrar na pasta do Servidor:
+java -cp ".;..\lib\mysql-connector-j-26.10.0.jar" Servidor

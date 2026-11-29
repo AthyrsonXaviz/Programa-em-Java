@@ -122,21 +122,66 @@ body{display:grid;place-items:center}
 let currentNumber = '';
 let selectedCandidate = null;
 let photoData = '';
-let candidates = [];
-try { candidates = JSON.parse(localStorage.getItem('urnaCandidates') || '[]'); } catch(e) { candidates=[]; }
+let buscaAtual = 0;
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');hideMessage();if(id==='vote'){resetVote();}}
 function hideMessage(){const m=document.getElementById('voteMessage');m.style.display='none';}
 function message(t){const m=document.getElementById('voteMessage');m.textContent=t;m.style.display='block';}
 function digit(n){if(currentNumber.length>=4)return;currentNumber+=n;renderCandidate();}
 function correct(){currentNumber='';selectedCandidate=null;renderCandidate();hideMessage();}
-function renderCandidate(){
-  const c=candidates.find(x=>String(x.number)===currentNumber);
-  selectedCandidate=c||null;
-  const info=document.getElementById('candidateInfo'),photo=document.getElementById('candidatePhoto');
-  info.textContent=currentNumber ? (c ? `${c.name} • Nº ${c.number}` : `NÚMERO: ${currentNumber}`) : '';
-  photo.innerHTML=c&&c.photo?`<img src="${c.photo}" alt="">`:'';
-  if(currentNumber&&!c) message('Candidato não encontrado. Confira o número.');
-  else hideMessage();
+
+async function renderCandidate() { ///função para buscar os dados do candidato cadastrado no banco
+    const numeroConsultado = currentNumber;
+    const busca = ++buscaAtual;
+
+    const info = document.getElementById('candidateInfo');
+    const photo = document.getElementById('candidatePhoto');
+
+    selectedCandidate = null;
+
+    if (!numeroConsultado) {
+        info.textContent = '';
+        photo.innerHTML = '';
+        hideMessage();
+        return;
+    }
+
+    info.textContent = `NÚMERO: ${numeroConsultado}`;
+    photo.innerHTML = '';
+    hideMessage();
+
+    try {
+        const resposta = await fetch(
+            `http://localhost:8080/buscar?numero=${encodeURIComponent(numeroConsultado)}`
+        );
+
+        const dados = await resposta.json();
+
+        // Ignora respostas de pesquisas anteriores
+        if (busca !== buscaAtual || currentNumber !== numeroConsultado) {
+            return;
+        }
+
+        if (!resposta.ok) {
+            message(dados.erro || 'Candidato não encontrado.');
+            return;
+        }
+
+        selectedCandidate = dados;
+
+        info.textContent = `${dados.nome} • Nº ${dados.numero}`;
+
+        const imagem = document.createElement('img');
+        imagem.src = dados.foto;
+        imagem.alt = `Foto de ${dados.nome}`;
+
+        photo.appendChild(imagem);
+
+    } catch (erro) {
+        if (busca !== buscaAtual) return;
+
+        console.error(erro);
+        message('Não foi possível conectar ao servidor Java.');
+    }
 }
 function blankVote(){currentNumber='BRANCO';selectedCandidate=null;document.getElementById('candidateInfo').textContent='VOTO EM BRANCO';document.getElementById('candidatePhoto').innerHTML='';hideMessage();}
 function confirmVote(){
@@ -150,16 +195,55 @@ function previewPhoto(e){
   if(!f.type.startsWith('image/')){alert('Selecione um arquivo de imagem.');return;}
   const reader=new FileReader();reader.onload=()=>{photoData=reader.result;const p=document.getElementById('photoPreview');p.src=photoData;p.style.display='block';document.getElementById('photoName').textContent=f.name;};reader.readAsDataURL(f);
 }
-function registerCandidate(e){
-  e.preventDefault();
-  const name=document.getElementById('candidateName').value.trim();
-  const number=document.getElementById('candidateNumber').value.trim();
-  if(candidates.some(c=>String(c.number)===number)){alert('Já existe um candidato cadastrado com esse número.');return;}
-  candidates.push({name,number,photo:photoData});
-  try{localStorage.setItem('urnaCandidates',JSON.stringify(candidates));}
-  catch(err){alert('Não foi possível salvar a foto. Tente uma imagem menor.');candidates.pop();return;}
-  e.target.reset();photoData='';document.getElementById('photoPreview').style.display='none';document.getElementById('photoName').textContent='';
-  show('registerDone');
+
+async function registerCandidate(e) {
+    e.preventDefault();
+
+    const nome = document.getElementById('candidateName').value.trim();
+    const numero = document.getElementById('candidateNumber').value.trim();
+
+    if (!photoData) {
+        alert('Selecione uma foto para o candidato.');
+        return;
+    }
+
+    const dados = new URLSearchParams();
+
+    dados.append('nome', nome);
+    dados.append('numero', numero);
+    dados.append('foto', photoData);
+
+    try {
+        const resposta = await fetch('http://localhost:8080/cadastrar', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: dados
+        });
+
+        const mensagem = await resposta.text();
+
+        if (!resposta.ok) {
+            alert(mensagem);
+            return;
+        }
+
+        alert(mensagem);
+
+        e.target.reset();
+
+        photoData = '';
+
+        document.getElementById('photoPreview').style.display = 'none';
+        document.getElementById('photoName').textContent = '';
+
+        show('registerDone');
+
+    } catch (erro) {
+        console.error(erro);
+        alert('Não foi possível conectar ao servidor Java.');
+    }
 }
 </script>
 </body>
